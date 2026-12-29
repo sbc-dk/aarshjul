@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#20384a">
 <title>Mit årshjul</title>
 <meta name="claude:search" content="Et dansk årshjul, der viser hvor vi er i året: dato, måned, sæson og dagslys. Man drejer på hjulet for at se andre dage og skriver egne refleksioner til hver sæson. Siden skifter farve med årstiden.">
 <link rel="icon" type="image/png" sizes="512x512" href="ikon.png">
@@ -23,7 +24,9 @@ color-scheme:light;--paper:#fff;--text:#1d2326;--soft:#5b6468;--line:#d9dddd}
 [data-season=sommer]{--field:#f5d876;--ink:#2d2916;--light:#fffbe8;--sun:#ee8434;--night:#2d2916;--tint:#fdf4d3}
 [data-season=efterår]{--field:#d99c70;--ink:#2b180f;--light:#fcebd2;--sun:#ffcf66;--night:#2b180f;--tint:#f8e9dd}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--paper);color:var(--text);font:500 19px/1.45 var(--body);font-variant-numeric:lining-nums;overflow-x:clip}
+html,body{background:var(--field)}
+main,footer{background:var(--paper)}
+body{margin:0;color:var(--text);font:500 19px/1.45 var(--body);font-variant-numeric:lining-nums;overflow-x:clip}
 h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 h1,h2{font-family:var(--head);font-weight:400;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
 h3,.top b,.when,.facts dt,.next b,.qs label,.old h4{font-family:var(--sub);font-weight:400;font-size:14px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;text-wrap:balance}
@@ -53,7 +56,7 @@ h1{font-size:min(clamp(52px,6.6vw,86px),calc(100cqi/(var(--len,10)*.5)));line-he
 .facts small{display:block;font-size:13px;line-height:1.4;opacity:.82;margin-top:3px}
 
 #wheel{display:block;width:100%;max-width:660px;margin:auto;overflow:visible;user-select:none;-webkit-user-select:none}
-#wheel text{fill:var(--ink);font-size:16px;text-anchor:middle;dominant-baseline:central}
+#wheel text{fill:var(--ink);font-size:16px;text-anchor:middle}
 #wheel .hit{cursor:pointer}
 #wheel .go{cursor:pointer;opacity:.78}
 #wheel .go.on{opacity:1;font-weight:600}
@@ -137,7 +140,7 @@ footer .btn:hover{color:#fff}
  .next ul{grid-template-columns:1fr 1fr}
  #wheel{max-width:520px}
 }
-@media(max-width:560px){.next b{font-size:13px;letter-spacing:0}#wheel text{font-size:21px}#wheel .season-go.on text{font-size:26px}#wheel{width:calc(100% + 20px);margin-inline:-10px}}
+@media(max-width:560px){.next b{font-size:13px;letter-spacing:0}#wheel text{font-size:21px}#wheel .season-go.on text{font-size:25px}#wheel{width:calc(100% + 20px);margin-inline:-10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -456,10 +459,13 @@ const yearInfo=y=>({a:num(y,0,1),len:num(y+1,0,1)-num(y,0,1),top:events(y).find(
 const ang=(n,I)=>(n-I.top)/I.len*360;                      // vintersolhverv øverst
 const pt=(a,r)=>[(r*sin(a)).toFixed(2),(-r*cos(a)).toFixed(2)];
 const arc=(a,b,r)=>`M${pt(a,r)}A${r} ${r} 0 ${Math.abs(b-a)>180?1:0} ${b>a?1:0} ${pt(b,r)}`;
-const RO=216,lr=min=>60+min/1440*150;
+const RO=221,lr=min=>56+min/1440*148;
+// Skriftstørrelser på hjulet. Teksten centreres ved at regne grundlinjen ud, for Safari kan ikke selv gøre det på en bue
+const phone=matchMedia('(max-width:560px)'),sizes=()=>phone.matches?{t:21,on:25,band:40}:{t:16,on:21,band:30},MID=.36;
+phone.addEventListener('change',()=>wheel());
 const BAND={vinter:'#edf2f3',forår:'#a8c878',sommer:'#6fa65c',efterår:'#e3a43c'};
 function wheel(){
- const p=parts(sel),I=yearInfo(p.y),cur=seasonOf(p.m);let s='';
+ const p=parts(sel),I=yearInfo(p.y),cur=seasonOf(p.m),Z=sizes();let s='';
  let shape='';
  for(let i=0;i<I.len;i++){const n=I.a+i,a=ang(n,I);shape+=(i?'L':'M')+pt(a,lr(light(n).len))}
  s+=`<circle class="hit" r="238" fill="transparent"/>
@@ -471,26 +477,26 @@ function wheel(){
  for(const k in store){if(!has(k)||!k.startsWith('dag:'))continue;const[m,d]=k.slice(4).split('-').map(Number);if(!m||!d)continue;
   const[x,y]=pt(ang(num(p.y,m-1,d),I),228);s+=`<circle cx="${x}" cy="${y}" r="7.5" fill="none" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/>`}
  MONTHS.forEach((m,i)=>{const n=num(p.y,i,1),[x,y]=pt(ang(n+14.5,I),247);
-  s+=`<text class="go ${i===p.m?'on':''}" data-n="${n}" data-m="${i}" x="${x}" y="${y}">${m.n.slice(0,3)}</text>`});
- const curve=(id,a,rad,w)=>`<path id="${id}" fill="none" d="${cos(a)<0?arc(a+w,a-w,rad):arc(a-w,a+w,rad)}"/>`;
+  s+=`<text class="go ${i===p.m?'on':''}" data-n="${n}" data-m="${i}" x="${x}" y="${(+y+Z.t*MID).toFixed(2)}">${m.n.slice(0,3)}</text>`});
+ const curve=(id,a,mid,w,fs,rad=mid+(cos(a)<0?1:-1)*fs*MID)=>`<path id="${id}" fill="none" d="${cos(a)<0?arc(a+w,a-w,rad):arc(a-w,a+w,rad)}"/>`;
  ['forår','sommer','efterår','vinter'].forEach((name,i)=>{
   const n=num(p.y,2+i*3,1),a=ang(n,I)+.6,b=ang(i===3?num(p.y,2,1)+I.len:num(p.y,5+i*3,1),I)-.6,on=name===cur?'on':'';
-  s+=`<g class="go season-go ${on}" data-n="${n}" data-s="${name}"><path d="${arc(a,b,189)}" fill="none" stroke="${BAND[name]}" stroke-width="30"/>
-  ${curve('sp'+i,(a+b)/2,189,35)}<text style="fill:#1d2326"><textPath href="#sp${i}" startOffset="50%">${cap(name)}</textPath></text></g>`});
+  s+=`<g class="go season-go ${on}" data-n="${n}" data-s="${name}"><path d="${arc(a,b,189)}" fill="none" stroke="${BAND[name]}" stroke-width="${Z.band}"/>
+  ${curve('sp'+i,(a+b)/2,189,35,on?Z.on:Z.t)}<text style="fill:#1d2326"><textPath href="#sp${i}" startOffset="50%">${cap(name)}</textPath></text></g>`});
  events(p.y).filter(e=>e.big).forEach((e,i)=>{const a=ang(e.n,I);
-  s+=`<path d="M${pt(a,233)}L${pt(a,268)}" stroke="var(--ink)" opacity=".4" pointer-events="none"/>${curve('ep'+i,a,282,24)}
+  s+=`<path d="M${pt(a,233)}L${pt(a,268)}" stroke="var(--ink)" opacity=".4" pointer-events="none"/>${curve('ep'+i,a,282,24,Z.t)}
   <text class="go mark ${e.n===sel?'on':''}" data-n="${e.n}"><textPath href="#ep${i}" startOffset="50%">${e.name}</textPath></text>`});
  if(today!==sel&&parts(today).y===p.y){const[x,y]=pt(ang(today,I),RO);s+=`<circle class="go" data-n="${today}" cx="${x}" cy="${y}" r="7" fill="var(--field)" stroke="var(--ink)" stroke-width="2"><title>I dag</title></circle>`}
- const a=ang(sel,I),[ex,ey]=pt(a,RO),el0=elong(midnight(sel)+DAY/2),md=a+180+el0,[mx,my]=pt(md,25);
- const[l1,l2]=[pt(a,33),pt(a,172)];
+ const a=ang(sel,I),[ex,ey]=pt(a,RO),el0=elong(midnight(sel)+DAY/2),md=a+180+el0,[mx,my]=pt(md,21);
+ const[l1,l2]=[pt(a,33),pt(a,189-Z.band/2-3)];
  s+=`<path d="M${l1}L${l2}" stroke="var(--night)" stroke-width="1.5" pointer-events="none"/>`;
  svg.innerHTML=s;
  let g=$('earth')||earth;                                  // samme element genbruges, så træk og fokus holder
  g.setAttribute('transform',`translate(${ex} ${ey})`);
  g.setAttribute('aria-valuemax',I.len);g.setAttribute('aria-valuenow',sel-I.a+1);g.setAttribute('aria-valuetext',dm(sel));
- g.innerHTML=`<circle r="34" fill="transparent"/><circle class="halo" r="25" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".55"/>
+ g.innerHTML=`<circle r="34" fill="transparent"/><circle class="halo" r="21" fill="none" stroke="var(--ink)" stroke-width="1" opacity=".55"/>
  <circle r="13" fill="#7fb4c9" stroke="var(--field)" stroke-width="3"/><path d="M-11.5 0A11.5 11.5 0 0 1 11.5 0Z" fill="#16303f" transform="rotate(${a})"/>
- <circle cx="${mx}" cy="${my}" r="5" fill="#fff" stroke="var(--night)" stroke-width="1.5"/>`;
+ <circle cx="${mx}" cy="${my}" r="4.5" fill="#fff" stroke="var(--night)" stroke-width="1.5"/>`;
  svg.append(g)}
 const earth=document.createElementNS('http://www.w3.org/2000/svg','g');
 for(const[k,v]of Object.entries({id:'earth',tabindex:0,role:'slider','aria-label':'Dag i året','aria-valuemin':1}))earth.setAttribute(k,v);
@@ -515,6 +521,7 @@ const away=d=>d===0?'i dag':d===1?'i morgen':'om '+d+' dage';
 function render(){
  const p=parts(sel),M=MONTHS[p.m],sea=seasonOf(p.m),S=SEASONS[sea],L=light(sel),evs=events(p.y).filter(e=>e.n===sel);
  document.documentElement.dataset.season=sea;
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--field').trim();
  $('today').hidden=sel===today;
  $('when').textContent=(sel===today?'I dag, ':'')+WD[p.w]+(evs.length?' '+dm(sel)+' '+p.y:sel===today?'':', '+p.y);
  if(sel!==today)$('when').textContent=cap($('when').textContent);
