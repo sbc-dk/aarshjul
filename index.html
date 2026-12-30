@@ -29,7 +29,7 @@ main,footer{background:var(--paper)}
 body{margin:0;color:var(--text);font:500 19px/1.45 var(--body);font-variant-numeric:lining-nums;overflow-x:clip}
 h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
 h1,h2{font-family:var(--head);font-weight:400;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
-h3,.top b,.when,.facts dt,.next b,.qs label,.old h4{font-family:var(--sub);font-weight:400;font-size:14px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;text-wrap:balance}
+h3,.top b,.when,.facts dt,.qs label,.old h4{font-family:var(--sub);font-weight:400;font-size:14px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;text-wrap:balance}
 .ask{font-family:var(--head);font-style:italic;font-weight:500}
 small,.saved,footer,#wheel text,.nav,.btn,#toast,.old summary,.note li button{font-family:var(--sub);font-weight:400}
 .nav{font-size:15px}
@@ -69,11 +69,6 @@ h1{font-size:min(clamp(52px,6.6vw,86px),calc(100cqi/(var(--len,10)*.5)));line-he
 #earth:active{cursor:grabbing}
 #earth:focus-visible .halo{stroke:var(--ink);stroke-width:2}
 
-.next{background:var(--tint);transition:background-color .7s;padding:26px max(5vw,20px)}
-.next ul{list-style:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px 24px}
-.next button{width:100%;text-align:left;border:0;background:none;padding:8px 0;min-height:44px;line-height:1.35}
-.next button b{display:block}
-.next button:hover b{text-decoration:underline;text-underline-offset:4px}
 
 h2{font-size:min(clamp(42px,5vw,64px),calc(100cqi/(var(--len,10)*.5)))}
 .sub{color:var(--soft);margin-top:10px;max-width:40em}
@@ -82,7 +77,7 @@ h3{margin-bottom:10px}
 .season{background:var(--tint);transition:background-color .7s}
 .season .in{display:grid;grid-template-columns:1fr 1.5fr;gap:24px clamp(28px,6vw,96px)}
 .season p{max-width:36em}
-#about:not([hidden])+.month{border-top:1px solid var(--line)}
+.month+.band{border-top:1px solid var(--line)}
 #sill{margin:32px 0 0;max-width:520px}
 #sill svg,#sill img{display:block;width:100%;height:auto}
 #sill .tall{max-width:210px}#sill .mid{max-width:290px}
@@ -137,10 +132,9 @@ footer .link:hover{color:var(--text)}
  .cols,.qs>div{grid-template-columns:minmax(0,1fr)}
  .qs label{padding-bottom:0}
  .qs textarea{padding-top:6px}
- .next ul{grid-template-columns:1fr 1fr}
  #wheel{max-width:520px}
 }
-@media(max-width:560px){.next b{font-size:13px;letter-spacing:0}#wheel text{font-size:21px}#wheel .season-go.on text{font-size:25px}#wheel{width:calc(100% + 20px);margin-inline:-10px}}
+@media(max-width:560px){#wheel text{font-size:21px}#wheel .season-go.on text{font-size:25px}#wheel{width:calc(100% + 20px);margin-inline:-10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -166,12 +160,16 @@ footer .link:hover{color:var(--text)}
  </div>
 </div></header>
 
-<nav class="next" aria-label="Det næste på hjulet"><div class="in"><ul id="upcoming"></ul></div></nav>
 
 <main>
  <section class="band" id="about" hidden><div class="in fit">
   <h2 id="aname"></h2><div class="cols" id="acols"></div>
  </div></section>
+ <section class="band season"><div class="in">
+  <div class="fit"><h2 id="sname"></h2><p class="sub" id="sspan"></p><figure id="sill"></figure></div>
+  <div><p id="stext"></p><div id="smore"></div><p class="ask" id="sask"></p></div>
+ </div></section>
+
  <section class="band month"><div class="in fit">
   <h2 id="mname"></h2><p class="sub" id="mold"></p>
   <div class="cols">
@@ -179,11 +177,6 @@ footer .link:hover{color:var(--text)}
    <div><h3>På himlen</h3><p id="msky"></p></div>
    <div><h3>I din rytme</h3><p id="mme"></p></div>
   </div>
- </div></section>
-
- <section class="band season"><div class="in">
-  <div class="fit"><h2 id="sname"></h2><p class="sub" id="sspan"></p><figure id="sill"></figure></div>
-  <div><p id="stext"></p><div id="smore"></div><p class="ask" id="sask"></p></div>
  </div></section>
 
  <section class="band"><div class="in fit">
@@ -516,7 +509,6 @@ svg.addEventListener('click',e=>{if(e.target.closest('#earth'))return;const t=e.
  else if(e.target.closest('.hit'))go(sel+pick(e))});
 
 /* ============ DAGENS VISNING ============ */
-const away=d=>d===0?'i dag':d===1?'i morgen':'om '+d+' dage';
 
 function render(){
  const p=parts(sel),M=MONTHS[p.m],sea=seasonOf(p.m),S=SEASONS[sea],L=light(sel),evs=events(p.y).filter(e=>e.n===sel);
@@ -530,14 +522,8 @@ function render(){
  $('lead').replaceChildren(...lead.map(t=>el('p',{className:'lead',textContent:t})));
  const sol=[...events(p.y-1),...events(p.y)].filter(e=>(e.id==='ssol'||e.id==='vsol')&&e.n<=sel).pop(),diff=Math.round(Math.abs(L.len-light(sol.n).len));
  const since=sel===sol.n?'Årets '+(sol.id==='vsol'?'korteste':'længste')+' dag':diff<1?'Næsten uændret siden solhverv':(diff>=60?dur(diff):diff+' min')+(sol.id==='vsol'?' længere':' kortere')+' end ved solhverv';
- const full=nextMoon(midnight(sel+1),180);
  $('facts').innerHTML=`<div><dt>Solen</dt><dd>${fTime.format(L.up)} – ${fTime.format(L.down)}<small>Op og ned i København</small></dd></div>
  <div><dt>Dagens længde</dt><dd>${dur(L.len)}<small>${since}</small></dd></div>`;
- const up=[...events(p.y),...events(p.y+1)].filter(e=>e.n>sel).slice(0,3),fd=dayOf(full);
- up.push({n:fd,name:'Fuldmåne'});
- if(!up.some(e=>e.big)){const b=[...events(p.y),...events(p.y+1)].find(e=>e.big&&e.n>sel);up.splice(2,1,b)}
- up.sort((a,b)=>a.n-b.n);
- $('upcoming').replaceChildren(...up.map(e=>el('li',{},el('button',{type:'button',onclick:()=>go(e.n)},el('b',{textContent:e.name}),dm(e.n)+', '+(sel===today?away(e.n-sel):e.n-sel===1?'dagen efter':(e.n-sel)+' dage efter')))));
  $('mname').textContent=cap(M.n);$('mold').textContent='På gammelt dansk: '+M.old;
  $('mnat').textContent=M.nat;$('msky').textContent=M.sky;$('mme').textContent=M.me;
  $('sname').textContent=cap(sea);$('sspan').textContent=S.span;$('stext').textContent=S.text;
